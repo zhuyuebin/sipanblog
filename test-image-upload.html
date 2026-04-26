@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片上传测试</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="file"] {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: white;
+            border-left: 4px solid #667eea;
+        }
+
+        .result.success {
+            border-left-color: #4caf50;
+            background: #e8f5e9;
+        }
+
+        .result.error {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+
+        .result-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .result-content {
+            color: #555;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .image-preview {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .info-box p {
+            color: #1565c0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .checklist {
+            list-style: none;
+            padding: 0;
+        }
+
+        .checklist li {
+            padding: 8px 0;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .checklist li:before {
+            content: "✓";
+            color: #4caf50;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖼️ 图片上传测试工具</h1>
+        <p class="subtitle">用于测试 Markdown 编辑器的图片上传功能</p>
+
+        <div class="info-box">
+            <p><strong>使用说明：</strong></p>
+            <ul class="checklist">
+                <li>输入后端 API 地址（例如：http://localhost:8080）</li>
+                <li>输入有效的 JWT Token（从浏览器 localStorage 中获取）</li>
+                <li>选择要上传的图片文件</li>
+                <li>点击"测试上传"按钮</li>
+                <li>查看上传结果和图片预览</li>
+            </ul>
+        </div>
+
+        <div class="section">
+            <div class="section-title">⚙️ 配置信息</div>
+            
+            <div class="form-group">
+                <label for="apiUrl">API 基础 URL：</label>
+                <input type="text" id="apiUrl" placeholder="http://localhost:8080" value="http://localhost:8080">
+            </div>
+
+            <div class="form-group">
+                <label for="token">JWT Token：</label>
+                <input type="text" id="token" placeholder="请输入你的 JWT Token">
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">📤 上传图片</div>
+            
+            <div class="form-group">
+                <label for="imageFile">选择图片：</label>
+                <input type="file" id="imageFile" accept="image/*">
+            </div>
+
+            <button id="uploadBtn" onclick="testUpload()">🚀 测试上传</button>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function testUpload() {
+            const apiUrl = document.getElementById('apiUrl').value.trim();
+            const token = document.getElementById('token').value.trim();
+            const fileInput = document.getElementById('imageFile');
+            const resultDiv = document.getElementById('result');
+            const uploadBtn = document.getElementById('uploadBtn');
+
+            // 验证输入
+            if (!apiUrl) {
+                showResult('error', '请输入 API 基础 URL');
+                return;
+            }
+
+            if (!token) {
+                showResult('error', '请输入 JWT Token');
+                return;
+            }
+
+            if (!fileInput.files || fileInput.files.length === 0) {
+                showResult('error', '请选择要上传的图片');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            
+            // 验证文件类型
+            if (!file.type.startsWith('image/')) {
+                showResult('error', '请选择图片文件');
+                return;
+            }
+
+            // 验证文件大小（5MB）
+            if (file.size > 5 * 1024 * 1024) {
+                showResult('error', '图片大小不能超过 5MB');
+                return;
+            }
+
+            // 禁用按钮
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = '⏳ 上传中...';
+
+            try {
+                // 创建 FormData
+                const formData = new FormData();
+                formData.append('file', file);
+
+                // 构建请求 URL
+                const uploadUrl = `${apiUrl}/api/file/upload/post`;
+
+                console.log('📤 开始上传...');
+                console.log('URL:', uploadUrl);
+                console.log('文件名:', file.name);
+                console.log('文件大小:', (file.size / 1024).toFixed(2), 'KB');
+
+                // 发送请求
+                const response = await fetch(uploadUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                console.log('📥 响应数据:', data);
+
+                if (response.ok && data.code === 200) {
+                    // 上传成功
+                    const imageUrl = data.data.url;
+                    const fullUrl = imageUrl.startsWith('/') ? `${apiUrl}${imageUrl}` : imageUrl;
+                    
+                    let resultHtml = `
+                        <div class="result success">
+                            <div class="result-title">✅ 上传成功！</div>
+                            <div class="result-content">
+                                <p><strong>原始文件名：</strong>${data.data.originalFilename}</p>
+                                <p><strong>服务器文件名：</strong>${data.data.filename}</p>
+                                <p><strong>返回 URL：</strong>${imageUrl}</p>
+                                <p><strong>完整 URL：</strong>${fullUrl}</p>
+                                
+                                <div class="code-block">${JSON.stringify(data, null, 2)}</div>
+                                
+                                <div class="image-preview">
+                                    <p style="margin-bottom: 10px; color: #666;"><strong>图片预览：</strong></p>
+                                    <img src="${fullUrl}" alt="上传的图片" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22300%22%3E%3Crect fill=%22%23f0f0f0%22 width=%22400%22 height=%22300%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%23999%22 font-size=%2216%22%3E图片加载失败%3C/text%3E%3C/svg%3E'; this.alt='图片加载失败';">
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    resultDiv.innerHTML = resultHtml;
+                } else {
+                    // 上传失败
+                    showResult('error', `上传失败：${data.message || '未知错误'}`, data);
+                }
+            } catch (error) {
+                console.error('❌ 上传错误:', error);
+                showResult('error', `网络错误：${error.message}`);
+            } finally {
+                // 恢复按钮
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = '🚀 测试上传';
+            }
+        }
+
+        function showResult(type, message, data = null) {
+            const resultDiv = document.getElementById('result');
+            const title = type === 'success' ? '✅ 成功' : '❌ 错误';
+            
+            let html = `
+                <div class="result ${type}">
+                    <div class="result-title">${title}</div>
+                    <div class="result-content">
+                        <p>${message}</p>
+            `;
+            
+            if (data) {
+                html += `<div class="code-block">${JSON.stringify(data, null, 2)}</div>`;
+            }
+            
+            html += `</div></div>`;
+            resultDiv.innerHTML = html;
+        }
+
+        // 页面加载时尝试从 localStorage 获取 token
+        window.addEventListener('load', () => {
+            const token = localStorage.getItem('access_token');
+            if (token) {
+                document.getElementById('token').value = token;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+[Unit]
+Description=Sipan Blog System - 思泮博客系统
+After=syslog.target network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+
+# 工作目录
+WorkingDirectory=/opt/sipanblogapp
+
+# Java 执行命令
+ExecStart=/usr/bin/java \
+    -Xms256m \
+    -Xmx512m \
+    -XX:+UseG1GC \
+    -XX:MaxGCPauseMillis=200 \
+    -Dspring.profiles.active=prod \
+    -Djava.security.egd=file:/dev/./urandom \
+    -jar /opt/sipanblogapp/sipanBlogSystem-1.2.0.jar
+
+# 重启策略
+SuccessExitStatus=143
+TimeoutStopSec=10
+Restart=on-failure
+RestartSec=5
+
+# 日志输出
+StandardOutput=append:/opt/sipanblogapp/logs/application.log
+StandardError=append:/opt/sipanblogapp/logs/error.log
+
+# 安全增强
+NoNewPrivileges=true
+PrivateTmp=true
+
+# 环境变量（可选）
+# Environment="DB_PASSWORD=your-password"
+# Environment="JWT_SECRET=your-secret"
+
+[Install]
+WantedBy=multi-user.target

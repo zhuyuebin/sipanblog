@@ -1,0 +1,33 @@
+{
+  "name": "sipan-blog-frontend",
+  "version": "1.0.0",
+  "description": "思泮博客系统 - 面向用户的前端",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@ant-design/icons-vue": "^7.0.1",
+    "ant-design-vue": "^4.1.0",
+    "axios": "^1.6.5",
+    "dayjs": "^1.11.10",
+    "highlight.js": "^11.11.1",
+    "jsencrypt": "^3.5.4",
+    "lodash-es": "^4.17.21",
+    "markdown-it": "^14.0.0",
+    "pinia": "^2.1.7",
+    "vditor": "^3.10.5",
+    "vue": "^3.4.0",
+    "vue-router": "^4.2.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.3",
+    "@vitejs/plugin-vue-jsx": "^3.1.0",
+    "less": "^4.2.0",
+    "unplugin-auto-import": "^0.17.4",
+    "unplugin-vue-components": "^0.26.0",
+    "vite": "^5.0.12"
+  }
+}

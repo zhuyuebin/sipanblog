@@ -1,0 +1,54 @@
+body {
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 50%, #f1f3f5 100%);
+  color: #4A5568; /* 学术风格深灰色 */
+}
+
+// 自定义滚动条样式
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+  
+  &:hover {
+    background: #555;
+  }
+}
+
+// Ant Design Vue 组件样式覆盖，使其更圆润温暖
+.ant-btn {
+  border-radius: 20px !important;
+}
+
+.ant-card {
+  border-radius: 16px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
+
+.ant-input {
+  border-radius: 12px !important;
+}
+
+.ant-modal-content {
+  border-radius: 16px !important;
+}
+
+// 温暖的阴影效果
+.warm-shadow {
+  box-shadow: 0 4px 16px rgba(74, 85, 104, 0.15); /* 使用深灰系阴影 */
+}
+
+// 渐变背景
+.gradient-bg {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}

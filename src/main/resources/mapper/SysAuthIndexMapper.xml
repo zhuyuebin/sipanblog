@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sipanblog.sipanblogsystem.Mapper.SysAuthIndexMapper">
+
+    <!-- 根据账号查询用户（可以是用户名、手机号或邮箱） -->
+    <select id="selectByAccount" resultType="com.sipanblog.sipanblogsystem.Entity.SysAuthIndexEntity">
+        SELECT * FROM sys_auth_index
+        WHERE deleted = 0
+        AND (username = #{account} OR phone = #{account} OR email = #{account})
+        LIMIT 1
+    </select>
+
+</mapper>

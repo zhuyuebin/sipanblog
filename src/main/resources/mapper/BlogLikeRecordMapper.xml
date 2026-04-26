@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sipanblog.sipanblogsystem.Mapper.BlogLikeRecordMapper">
+
+    <!-- 统计文章或评论的点赞数量 -->
+    <select id="countLikes" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM blog_like_record 
+        WHERE target_type = #{targetType} 
+          AND target_id = #{targetId}
+          AND deleted = 0
+    </select>
+
+    <!-- 检查用户是否已点赞 -->
+    <select id="isLiked" resultType="java.lang.Boolean">
+        SELECT COUNT(*) > 0 FROM blog_like_record 
+        WHERE user_id = #{userId} 
+          AND target_type = #{targetType} 
+          AND target_id = #{targetId}
+          AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 分页查询点赞记录列表（包含用户名和文章标题） -->
+    <select id="selectLikeRecordList" resultType="com.sipanblog.sipanblogsystem.DTO.BlogLikeRecordVO">
+        SELECT
+            r.id,
+            r.user_id AS userId,
+            u.username,
+            COALESCE(ur.nickname, urn.nickname, '未知用户') AS nickname,
+            r.target_type AS targetType,
+            CASE 
+                WHEN r.target_type = 1 THEN '文章'
+                WHEN r.target_type = 2 THEN '评论'
+                ELSE '未知'
+            END AS targetTypeDesc,
+            r.target_id,
+            p.title AS postTitle,
+            c.content AS commentContent,
+            r.create_time AS createTime
+        FROM blog_like_record r
+        LEFT JOIN sys_auth_index u ON r.user_id = u.id
+        LEFT JOIN usr_register ur ON r.user_id = ur.id AND u.user_type = 1
+        LEFT JOIN usr_realname urn ON r.user_id = urn.id AND u.user_type IN (2, 3)
+        LEFT JOIN blog_post p ON r.target_type = 1 AND r.target_id = p.id
+        LEFT JOIN blog_comment c ON r.target_type = 2 AND r.target_id = c.id
+        WHERE r.deleted = 0
+        <if test="targetType != null">
+            AND r.target_type = #{targetType}
+        </if>
+        <if test="usernameKeyword != null and usernameKeyword != ''">
+            AND (u.username LIKE CONCAT('%', #{usernameKeyword}, '%') OR ur.nickname LIKE CONCAT('%', #{usernameKeyword}, '%') OR urn.nickname LIKE CONCAT('%', #{usernameKeyword}, '%'))
+        </if>
+        ORDER BY r.create_time DESC
+    </select>
+
+    <!-- 统计所有点赞记录总数 -->
+    <select id="countTotalLikes" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM blog_like_record 
+        WHERE deleted = 0
+    </select>
+    
+    <!-- 统计指定日期范围内的点赞数量 -->
+    <select id="countLikesByDateRange" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM blog_like_record
+        WHERE create_time &gt;= #{startTime}
+          AND create_time &lt; #{endTime}
+          AND deleted = 0
+    </select>
+    
+    <!-- 获取最近7天每日的点赞统计数据 -->
+    <select id="getDailyLikeStats" resultType="java.util.HashMap">
+        SELECT 
+            DATE(create_time) AS date,
+            COUNT(*) AS likeCount
+        FROM blog_like_record
+        WHERE create_time &gt;= #{startTime}
+          AND create_time &lt; #{endTime}
+          AND deleted = 0
+        GROUP BY DATE(create_time)
+        ORDER BY date ASC
+    </select>
+
+</mapper>
