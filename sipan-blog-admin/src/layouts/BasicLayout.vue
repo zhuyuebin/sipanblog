@@ -7,7 +7,6 @@
       collapsible
       class="sider"
       theme="dark"
-      :style="{ overflow: 'auto' }"
     >
       <div class="logo">
         <h1 v-if="!collapsed">思泮博客</h1>
@@ -67,12 +66,18 @@
           <a-menu-item key="log-list" @click="navigateTo('/system/log')">操作日志</a-menu-item>
           <a-menu-item key="notification-list" @click="navigateTo('/system/notification')">通知管理</a-menu-item>
         </a-sub-menu>
+        
+        <a-menu-item key="server-monitor" @click="navigateTo('/system/monitor')">
+          <dashboard-outlined />
+          <span>服务器监控</span>
+        </a-menu-item>
       </a-menu>
     </a-layout-sider>
     
-    <a-layout>
-      <!-- 顶部导航 -->
+    <a-layout class="main-layout">
+      <!-- 顶部导航栏 -->
       <a-layout-header class="header">
+        <!-- 左侧：折叠按钮 -->
         <div class="header-left">
           <menu-fold-outlined
             v-if="collapsed"
@@ -85,102 +90,115 @@
             @click="() => (collapsed = !collapsed)"
           />
         </div>
+        
+        <!-- 中间：标签页 -->
+        <div class="header-center">
+          <TagsView />
+        </div>
+        
+        <!-- 右侧：通知和头像 -->
         <div class="header-right">
-          <!-- 通知图标 -->
-          <a-popover
-            v-model:open="notificationPopoverVisible"
-            trigger="click"
-            placement="bottomRight"
-            :overlayStyle="{ width: '380px' }"
-            :overlayInnerStyle="{ padding: 0 }"
-            overlayClassName="notification-popover-wrapper"
-          >
-            <template #content>
-              <div class="notification-popover">
-                <div class="notification-header">
-                  <div class="header-left">
-                    <span class="title">通知</span>
-                    <a-badge :count="unreadNotifications.length" :numberStyle="{ backgroundColor: '#ff4d4f' }" />
+            <!-- 通知图标 -->
+            <a-popover
+              v-model:open="notificationPopoverVisible"
+              trigger="click"
+              placement="bottomRight"
+              :overlayStyle="{ width: '380px' }"
+              :overlayInnerStyle="{ padding: 0 }"
+              overlayClassName="notification-popover-wrapper"
+            >
+              <template #content>
+                <div class="notification-popover">
+                  <div class="notification-header">
+                    <div class="header-left">
+                      <span class="title">通知</span>
+                      <a-badge :count="unreadNotifications.length" :numberStyle="{ backgroundColor: '#ff4d4f' }" />
+                    </div>
+                    <a @click="handleMarkAllAsRead" v-if="unreadNotifications.length > 0" class="mark-all-read">
+                      全部已读
+                    </a>
                   </div>
-                  <a @click="handleMarkAllAsRead" v-if="unreadNotifications.length > 0" class="mark-all-read">
-                    全部已读
-                  </a>
-                </div>
-                <div class="notification-list">
-                  <div 
-                    v-for="notification in unreadNotifications" 
-                    :key="notification.id" 
-                    class="notification-item"
-                    @click="handleViewNotification(notification)"
-                  >
-                    <div class="notification-content">
-                      <div class="notification-title">{{ notification.title }}</div>
-                      <div class="notification-message">{{ notification.content }}</div>
-                      <div class="notification-time">{{ formatTime(notification.createTime) }}</div>
+                  <div class="notification-list">
+                    <div 
+                      v-for="notification in unreadNotifications" 
+                      :key="notification.id" 
+                      class="notification-item"
+                      @click="handleViewNotification(notification)"
+                    >
+                      <div class="notification-content">
+                        <div class="notification-title">{{ notification.title }}</div>
+                        <div class="notification-message">{{ notification.content }}</div>
+                        <div class="notification-time">{{ formatTime(notification.createTime) }}</div>
+                      </div>
+                    </div>
+                    <div v-if="unreadNotifications.length === 0" class="no-notification">
+                      <a-empty description="暂无新通知" :image="Empty.PRESENTED_IMAGE_SIMPLE" />
                     </div>
                   </div>
-                  <div v-if="unreadNotifications.length === 0" class="no-notification">
-                    <a-empty description="暂无新通知" :image="Empty.PRESENTED_IMAGE_SIMPLE" />
+                  <div class="notification-footer">
+                    <a @click="navigateTo('/system/notification')">
+                      查看全部通知
+                      <right-outlined style="margin-left: 4px; font-size: 12px;" />
+                    </a>
                   </div>
                 </div>
-                <div class="notification-footer">
-                  <a @click="navigateTo('/system/notification')">
-                    查看全部通知
-                    <right-outlined style="margin-left: 4px; font-size: 12px;" />
-                  </a>
-                </div>
-              </div>
-            </template>
-            <a-badge :count="notificationCount" :dot="notificationCount > 0">
-              <bell-outlined class="icon" />
-            </a-badge>
-          </a-popover>
-          
-          <!-- 头像下拉菜单 -->
-          <a-dropdown v-model:open="avatarDropdownVisible">
-            <a class="avatar-dropdown" @click.prevent>
-              <a-avatar :size="32">
-                <template #icon><user-outlined /></template>
-              </a-avatar>
-              <span class="username">{{ userStore.username }}</span>
-            </a>
-            <template #overlay>
-              <a-menu>
-                <a-menu-item key="profile" @click="showProfileModal">
-                  <user-outlined />
-                  个人中心
-                </a-menu-item>
-                <a-menu-item key="settings" @click="showSettingsModal">
-                  <setting-outlined />
-                  系统设置
-                </a-menu-item>
-                <a-menu-divider />
-                <a-menu-item key="logout" @click="handleLogout">
-                  <logout-outlined />
-                  退出登录
-                </a-menu-item>
-              </a-menu>
-            </template>
-          </a-dropdown>
+              </template>
+              <a-badge :count="notificationCount" :dot="notificationCount > 0">
+                <bell-outlined class="icon" />
+              </a-badge>
+            </a-popover>
+            
+            <!-- 头像下拉菜单 -->
+            <a-dropdown v-model:open="avatarDropdownVisible">
+              <a class="avatar-dropdown" @click.prevent>
+                <a-avatar :size="32">
+                  <template #icon><user-outlined /></template>
+                </a-avatar>
+                <span class="username">{{ userStore.username }}</span>
+              </a>
+              <template #overlay>
+                <a-menu>
+                  <a-menu-item key="profile" @click="showProfileModal">
+                    <user-outlined />
+                    个人中心
+                  </a-menu-item>
+                  <a-menu-item key="settings" @click="showSettingsModal">
+                    <setting-outlined />
+                    系统设置
+                  </a-menu-item>
+                  <a-menu-divider />
+                  <a-menu-item key="logout" @click="handleLogout">
+                    <logout-outlined />
+                    退出登录
+                  </a-menu-item>
+                </a-menu>
+              </template>
+            </a-dropdown>
         </div>
       </a-layout-header>
       
       <!-- 主内容区 -->
-      <a-layout-content class="content">
-        <router-view />
+      <a-layout class="content-layout">
+        <a-layout-content class="content">
+        <router-view v-slot="{ Component, route }">
+          <keep-alive :include="cachedViews">
+            <component :is="Component" :key="route.path" />
+          </keep-alive>
+        </router-view>
       </a-layout-content>
-      
-      <!-- 个人中心弹窗 -->
-      <ProfileModal v-model:open="profileModalVisible" />
-      
-      <!-- 系统设置弹窗 -->
-      <SettingsModal v-model:open="settingsModalVisible" />
-      
+            
       <!-- 底部 -->
       <a-layout-footer class="footer">
         思泮博客后台管理系统 ©2026 Created by SipanBlog
       </a-layout-footer>
     </a-layout>
+    </a-layout>
+    
+    <!-- 个人中心弹窗 -->
+    <ProfileModal v-model:open="profileModalVisible" />
+    
+    <!-- 系统设置弹窗 -->
+    <SettingsModal v-model:open="settingsModalVisible" />
   </a-layout>
 </template>
 
@@ -188,6 +206,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { useTagsViewStore } from '@/stores/tagsView'
 import { message } from 'ant-design-vue'
 import {
   MenuFoldOutlined,
@@ -199,16 +218,19 @@ import {
   BellOutlined,
   LogoutOutlined,
   RightOutlined,
-  PictureOutlined
+  PictureOutlined,
+  DashboardOutlined
 } from '@ant-design/icons-vue'
 import { Empty } from 'ant-design-vue'
 import { getNotificationList, readAllNotifications } from '@/api/system'
 import ProfileModal from '@/views/User/ProfileModal.vue'
 import SettingsModal from '@/views/System/SettingsModal.vue'
+import TagsView from '@/components/TagsView/index.vue'
 
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
+const tagsViewStore = useTagsViewStore()
 
 const collapsed = ref(false)
 const notificationCount = ref(0)
@@ -220,6 +242,7 @@ const settingsModalVisible = ref(false)
 
 const selectedKeys = computed(() => [route.meta.key || ''])
 const openKeys = computed(() => route.meta.parentKey ? [route.meta.parentKey] : [])
+const cachedViews = computed(() => tagsViewStore.getCachedViews)
 
 const navigateTo = (path) => {
   router.push(path)
@@ -297,6 +320,8 @@ const formatTime = (time) => {
 }
 
 onMounted(() => {
+  // 初始化标签页
+  tagsViewStore.initViews()
   loadUnreadNotifications()
   // 每 30 秒刷新一次通知
   setInterval(loadUnreadNotifications, 30000)
@@ -308,35 +333,27 @@ onMounted(() => {
   min-height: 100vh;
 }
 
-.sider {
-  .logo {
-    height: 64px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255, 255, 255, 0.1);
-    
-    h1 {
-      color: white;
-      margin: 0;
-      font-size: 18px;
-      font-weight: 600;
-      transition: all 0.3s;
-    }
-  }
+.main-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .header {
   background: #fff;
-  padding: 0 24px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+  height: 48px;
   
   .header-left {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
+    padding-right: 12px;
+    border-right: 1px solid #f0f0f0;
     
     .trigger {
       font-size: 18px;
@@ -349,10 +366,20 @@ onMounted(() => {
     }
   }
   
+  .header-center {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0 16px;
+  }
+  
   .header-right {
     display: flex;
     align-items: center;
     gap: 16px;
+    flex-shrink: 0;
+    padding-left: 12px;
+    border-left: 1px solid #f0f0f0;
     
     .icon {
       font-size: 16px;
@@ -483,20 +510,47 @@ onMounted(() => {
   }
 }
 
+.sider {
+  .logo {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.1);
+    
+    h1 {
+      color: white;
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+  }
+}
+
+.content-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .content {
-  margin: 24px 16px;
+  flex: 1;
+  margin: 16px;
   padding: 24px;
   background: #fff;
-  min-height: 280px;
+  min-height: 0;
   border-radius: 4px;
   overflow-y: auto;
-  max-height: calc(100vh - 180px);
 }
 
 .footer {
   text-align: center;
   color: rgba(0, 0, 0, 0.45);
-  background: transparent;
+  background: #fff;
+  padding: 16px 50px;
+  flex-shrink: 0;
 }
 </style>
 

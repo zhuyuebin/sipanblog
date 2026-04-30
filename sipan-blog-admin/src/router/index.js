@@ -9,6 +9,11 @@ const routes = [
     meta: { title: '登录' }
   },
   {
+    path: '/redirect/:path(.*)',
+    name: 'Redirect',
+    component: () => import('@/views/Redirect.vue')
+  },
+  {
     path: '/',
     component: () => import('@/layouts/BasicLayout.vue'),
     redirect: '/dashboard',
@@ -42,7 +47,7 @@ const routes = [
         path: 'user/profile',
         name: 'UserProfile',
         component: () => import('@/views/User/Profile.vue'),
-        meta: { title: '个人中心' }
+        meta: { key: 'user-profile', parentKey: '', title: '个人中心' }
       },
       // 博客管理
       {
@@ -112,6 +117,12 @@ const routes = [
         name: 'Notification',
         component: () => import('@/views/System/NotificationList.vue'),
         meta: { key: 'notification-list', parentKey: 'system', title: '通知管理' }
+      },
+      {
+        path: 'system/monitor',
+        name: 'ServerMonitor',
+        component: () => import('@/views/System/ServerMonitor.vue'),
+        meta: { key: 'server-monitor', parentKey: '', title: '服务器监控' }
       }
     ]
   },

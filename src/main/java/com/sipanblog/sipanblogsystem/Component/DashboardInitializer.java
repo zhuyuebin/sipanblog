@@ -25,7 +25,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor
 public class DashboardInitializer implements CommandLineRunner {
 
     private final DataSource dataSource;

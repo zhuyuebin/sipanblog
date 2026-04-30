@@ -77,6 +77,7 @@ CREATE TABLE `sys_auth_index` (
                                   `status` TINYINT DEFAULT 1 COMMENT '0-封禁, 1-正常',
                                   `last_login_time` DATETIME DEFAULT NULL,
                                   `last_login_ip` VARCHAR(50) DEFAULT NULL,
+                                  `is_first_login` TINYINT DEFAULT 1 COMMENT '是否首次登录（需要强制修改密码）：0-否，1-是',
 
                                   `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
                                   `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
