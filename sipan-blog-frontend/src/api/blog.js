@@ -134,3 +134,12 @@ export function uploadPostImage(file) {
     throw error
   })
 }
+
+// 获取个性化推荐文章列表
+export function getRecommendations(limit = 10) {
+  return request({
+    url: '/blog/recommend',
+    method: 'get',
+    params: { limit },
+  })
+}

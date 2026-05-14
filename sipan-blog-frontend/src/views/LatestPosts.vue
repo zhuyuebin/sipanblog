@@ -30,6 +30,20 @@
             </a-button>
           </template>
           <template v-else>
+            <!-- 消息通知按钮 -->
+            <a-badge :count="unreadCount" :number-style="{ backgroundColor: '#ff6b6b' }">
+              <a-button 
+                type="text" 
+                size="large" 
+                @click="showNotificationModal = true"
+                class="notification-btn"
+              >
+                <template #icon>
+                  <bell-outlined style="font-size: 20px" />
+                </template>
+              </a-button>
+            </a-badge>
+            
             <a-dropdown>
               <div class="avatar-wrapper">
                 <a-avatar :size="44" shape="square" class="user-avatar">
@@ -128,19 +142,8 @@
 
         <!-- 右侧边栏 -->
         <aside class="sidebar">
-          <!-- 通知铃铛 - 仅登录用户可见 -->
-          <div v-if="userStore.isLoggedIn()" class="notification-panel warm-shadow">
-            <div class="panel-header">
-              <h3>消息通知</h3>
-              <a-badge :count="unreadCount" :number-style="{ backgroundColor: '#ff6b6b' }">
-                <bell-outlined style="font-size: 20px" />
-              </a-badge>
-            </div>
-            <NotificationPanel />
-          </div>
-
           <!-- 未登录用户的提示 -->
-          <div v-else class="login-tip-panel warm-shadow">
+          <div v-if="!userStore.isLoggedIn()" class="login-tip-panel warm-shadow">
             <h3>欢迎访问思泮博客</h3>
             <p style="color: #666; margin: 12px 0;">登录后可享受更多功能</p>
             <div style="display: flex; gap: 8px; margin-top: 16px;">
@@ -174,6 +177,16 @@
     >
       <Profile />
     </a-modal>
+
+    <!-- 消息通知对话框 -->
+    <a-modal
+      v-model:open="showNotificationModal"
+      :width="700"
+      :footer="null"
+      title="消息通知"
+    >
+      <NotificationPanel @update-unread="fetchUnreadCount" />
+    </a-modal>
   </div>
 </template>
 
@@ -194,6 +207,7 @@ const userStore = useUserStore()
 
 // 对话框控制
 const showProfileModal = ref(false)
+const showNotificationModal = ref(false)
 
 // 头像显示
 const userAvatar = computed(() => {
@@ -508,6 +522,37 @@ onMounted(() => {
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
+        }
+      }
+
+      .notification-btn {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 249, 250, 0.95) 100%);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        border: 2px solid transparent;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        color: #ff6b6b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 16px rgba(255, 107, 107, 0.2);
+          border-color: rgba(255, 107, 107, 0.15);
+          background: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(255, 250, 245, 0.98) 100%);
+          color: #ff5252;
+        }
+
+        :deep(.anticon) {
+          font-size: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
       }
     }

@@ -258,6 +258,28 @@ CREATE TABLE `blog_comment_report` (
                                     KEY `idx_audit_result` (`audit_result`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='博客评论举报表';
 
+DROP TABLE IF EXISTS `sys_sensitive_word`;
+CREATE TABLE `sys_sensitive_word` (
+    `id` CHAR(36) NOT NULL COMMENT '主键 UUID',
+    `word` VARCHAR(100) NOT NULL COMMENT '敏感词内容',
+    `category` VARCHAR(50) DEFAULT 'general' COMMENT '分类：general-通用, ad-广告, spam-灌水, illegal-违规, abuse-人身攻击',
+    `risk_level` TINYINT DEFAULT 2 COMMENT '风险等级：1-低, 2-中, 3-高, 4-严重',
+    `weight` INT DEFAULT 20 COMMENT '权重分值（检测到该词增加的风险分）',
+    `description` VARCHAR(255) DEFAULT NULL COMMENT '描述/说明',
+    `status` TINYINT DEFAULT 1 COMMENT '状态：0-禁用, 1-启用',
+    `create_by` CHAR(36) DEFAULT NULL COMMENT '创建人ID',
+    `update_by` CHAR(36) DEFAULT NULL COMMENT '更新人ID',
+    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `deleted` TINYINT DEFAULT 0 COMMENT '逻辑删除：0-未删除, 1-已删除',
+    `version` INT DEFAULT 0 COMMENT '版本号',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_word` (`word`),
+    KEY `idx_category` (`category`),
+    KEY `idx_status` (`status`),
+    KEY `idx_risk_level` (`risk_level`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='敏感词配置表';
+
 DROP TABLE IF EXISTS `blog_like_record`;
 CREATE TABLE `blog_like_record` (
                                     `id` CHAR(36) NOT NULL,
@@ -359,6 +381,27 @@ CREATE TABLE `sys_oper_log` (
                                 KEY `idx_user_time` (`user_id`, `oper_time`) -- 组合索引，优化后台列表分页查询
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统操作日志表';
 
+DROP TABLE IF EXISTS `sys_notification`;
+CREATE TABLE `sys_notification` (
+    `id` CHAR(36) NOT NULL COMMENT '主键 UUID',
+    `type` TINYINT NOT NULL COMMENT '通知类型：1-系统通知，2-审核通知，3-私信，4-评论通知，5-点赞通知',
+    `user_id` CHAR(36) NOT NULL COMMENT '接收用户 ID',
+    `sender_id` CHAR(36) DEFAULT NULL COMMENT '发送用户 ID（系统通知为 null）',
+    `title` VARCHAR(200) DEFAULT NULL COMMENT '标题',
+    `content` TEXT COMMENT '内容',
+    `is_read` TINYINT DEFAULT 0 COMMENT '是否已读：0-未读，1-已读',
+    `biz_type` VARCHAR(50) DEFAULT NULL COMMENT '业务类型（如：realname_audit, blog_post, comment）',
+    `biz_id` CHAR(36) DEFAULT NULL COMMENT '业务 ID',
+    `extra_data` TEXT COMMENT '扩展数据（JSON 格式）',
+    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `read_time` DATETIME DEFAULT NULL COMMENT '阅读时间',
+    `deleted` TINYINT DEFAULT 0,
+    PRIMARY KEY (`id`),
+    KEY `idx_user_id` (`user_id`),
+    KEY `idx_is_read` (`is_read`),
+    KEY `idx_create_time` (`create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统通知表';
+
 -- ==================== 初始化数据 ====================
 
 -- 1. 初始化角色数据
@@ -374,6 +417,7 @@ INSERT INTO `sys_permission` (`id`, `permission_code`, `permission_name`, `type`
 ('20000000000000000000000000000002', 'system:user', '用户管理', 1, '20000000000000000000000000000001', '/system/user', '/system/user', 'user', 1, 1),
 ('20000000000000000000000000000003', 'system:role', '角色管理', 1, '20000000000000000000000000000001', '/system/role', '/system/role', 'peoples', 2, 1),
 ('20000000000000000000000000000004', 'system:permission', '权限管理', 1, '20000000000000000000000000000001', '/system/permission', '/system/permission', 'lock', 3, 1),
+('20000000000000000000000000000015', 'system:realname', '实名用户管理', 1, '20000000000000000000000000000001', '/system/realname', '/system/realname', 'idcard', 4, 1),
 
 -- 博客管理菜单
 ('20000000000000000000000000000005', 'blog', '博客管理', 1, NULL, '/blog', '/blog', 'documentation', 2, 1),
@@ -423,3 +467,18 @@ INSERT INTO `usr_admin` (`id`, `admin_name`, `avatar`, `role_code`, `data_scope`
 -- 为超级管理员分配 ADMIN 角色
 INSERT INTO `sys_user_role_rel` (`id`, `user_id`, `role_id`) VALUES
 ('userrole0000000000000000000000001', 'admin0000000000000000000000000001', '10000000000000000000000000000001');
+
+-- 6. 初始化敏感词数据
+INSERT INTO `sys_sensitive_word` (`id`, `word`, `category`, `risk_level`, `weight`, `description`, `status`) VALUES
+(UUID(), '加微信', 'ad', 3, 30, '引导添加微信', 1),
+(UUID(), '兼职', 'ad', 2, 20, '兼职推广', 1),
+(UUID(), '刷单', 'illegal', 4, 40, '刷单违法活动', 1),
+(UUID(), '赚钱', 'ad', 2, 20, '赚钱推广', 1),
+(UUID(), '优惠', 'ad', 1, 15, '优惠活动', 1),
+(UUID(), '促销', 'ad', 1, 15, '促销活动', 1),
+(UUID(), '广告', 'ad', 2, 20, '广告推广', 1),
+(UUID(), 'http://', 'spam', 2, 25, '外部链接', 1),
+(UUID(), 'https://', 'spam', 2, 25, '外部链接', 1),
+(UUID(), 'www.', 'spam', 2, 20, '网址链接', 1),
+(UUID(), '.com', 'spam', 1, 10, '域名后缀', 1),
+(UUID(), '.cn', 'spam', 1, 10, '域名后缀', 1);

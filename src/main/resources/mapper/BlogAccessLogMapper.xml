@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sipanblog.sipanblogsystem.Mapper.BlogAccessLogMapper">
+    
+    <!-- 查询标签相关性（共现关系） -->
+    <select id="selectTagCorrelation" resultType="java.util.HashMap">
+        SELECT 
+            t1.tag_name as tag1_name,
+            t2.tag_name as tag2_name,
+            COUNT(DISTINCT al.user_id) as co_occurrence_count,
+            (SELECT COUNT(DISTINCT user_id) FROM blog_access_log 
+             WHERE access_time >= #{startDate} AND access_time &lt;= #{endDate} 
+             AND user_id IS NOT NULL) as total_users
+        FROM blog_access_log al
+        JOIN blog_post bp ON al.post_id = bp.id
+        JOIN blog_post_tag_rel ptr1 ON bp.id = ptr1.post_id
+        JOIN blog_post_tag_rel ptr2 ON bp.id = ptr2.post_id
+        JOIN blog_tag t1 ON ptr1.tag_id = t1.id
+        JOIN blog_tag t2 ON ptr2.tag_id = t2.id
+        WHERE al.access_time >= #{startDate} AND al.access_time &lt;= #{endDate}
+        AND al.user_id IS NOT NULL
+        AND bp.status = 2 AND bp.deleted = 0
+        AND t1.id IN
+        <foreach collection="topTagIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND t2.id IN
+        <foreach collection="topTagIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND t1.id &lt; t2.id
+        AND t1.deleted = 0 AND t2.deleted = 0
+        GROUP BY t1.tag_name, t2.tag_name
+        ORDER BY co_occurrence_count DESC
+    </select>
+    
+</mapper>

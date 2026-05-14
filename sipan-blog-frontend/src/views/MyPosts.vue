@@ -32,6 +32,21 @@
           <a-button type="primary" size="large" @click="$router.push('/')">
             返回首页
           </a-button>
+          
+          <!-- 消息通知按钮 -->
+          <a-badge :count="unreadCount" :number-style="{ backgroundColor: '#ff6b6b' }">
+            <a-button 
+              type="text" 
+              size="large" 
+              @click="showNotificationModal = true"
+              class="notification-btn"
+            >
+              <template #icon>
+                <bell-outlined style="font-size: 20px" />
+              </template>
+            </a-button>
+          </a-badge>
+          
           <a-dropdown>
             <div class="avatar-wrapper">
               <a-avatar :size="44" shape="square" class="user-avatar">
@@ -179,6 +194,16 @@
     >
       <Profile />
     </a-modal>
+
+    <!-- 消息通知对话框 -->
+    <a-modal
+      v-model:open="showNotificationModal"
+      :width="700"
+      :footer="null"
+      title="消息通知"
+    >
+      <NotificationPanel @update-unread="fetchUnreadCount" />
+    </a-modal>
   </div>
 </template>
 
@@ -193,10 +218,13 @@ import {
   PlusOutlined,
   UserOutlined,
   EditOutlined,
-  LogoutOutlined
+  LogoutOutlined,
+  BellOutlined
 } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { getBlogPosts, deleteBlogPost } from '@/api/blog'
+import { getUnreadCount } from '@/api/notification'
+import NotificationPanel from '@/components/NotificationPanel.vue'
 import Profile from '@/views/Profile.vue'
 import { getAvatarUrl } from '@/utils/avatar'
 
@@ -225,6 +253,10 @@ const getDisplayName = () => {
 
 // 对话框控制
 const showProfileModal = ref(false)
+const showNotificationModal = ref(false)
+
+// 未读通知数量
+const unreadCount = ref(0)
 
 // 文章列表数据
 const posts = ref([])
@@ -405,6 +437,24 @@ const handleLogout = async () => {
   router.push('/')
 }
 
+// 获取未读通知数量
+const fetchUnreadCount = async () => {
+  if (!userStore.isLoggedIn()) {
+    unreadCount.value = 0
+    return
+  }
+
+  try {
+    const res = await getUnreadCount()
+    if (res.code === 200) {
+      unreadCount.value = res.data
+    }
+  } catch (error) {
+    console.warn('获取未读通知失败:', error)
+    unreadCount.value = 0
+  }
+}
+
 // 页面加载时获取数据
 onMounted(async () => {
   if (!userStore.isLoggedIn()) {
@@ -434,6 +484,10 @@ onMounted(async () => {
   }
   
   fetchMyPosts()
+  // 延迟加载通知，避免阻塞主要内容的显示
+  setTimeout(() => {
+    fetchUnreadCount()
+  }, 500)
 })
 </script>
 
@@ -716,6 +770,37 @@ onMounted(async () => {
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           background-clip: text;
+        }
+      }
+
+      .notification-btn {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 249, 250, 0.95) 100%);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        border: 2px solid transparent;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        color: #ff6b6b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 16px rgba(255, 107, 107, 0.2);
+          border-color: rgba(255, 107, 107, 0.15);
+          background: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(255, 250, 245, 0.98) 100%);
+          color: #ff5252;
+        }
+
+        :deep(.anticon) {
+          font-size: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
         }
       }
 

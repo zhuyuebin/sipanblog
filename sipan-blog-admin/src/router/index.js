@@ -93,6 +93,19 @@ const routes = [
         component: () => import('@/views/Media/FileList.vue'),
         meta: { key: 'file-list', parentKey: 'media', title: '文件资源' }
       },
+      // 数据分析
+      {
+        path: 'analysis/comment',
+        name: 'CommentAnalysis',
+        component: () => import('@/views/Analysis/CommentAnalysis.vue'),
+        meta: { key: 'comment-analysis', parentKey: 'analysis', title: '评论数据分析' }
+      },
+      {
+        path: 'analysis/reader-interest',
+        name: 'ReaderInterestAnalysis',
+        component: () => import('@/views/Analysis/ReaderInterestAnalysis.vue'),
+        meta: { key: 'reader-interest-analysis', parentKey: 'analysis', title: '读者兴趣迁移分析' }
+      },
       // 系统管理
       {
         path: 'system/audit',
@@ -117,6 +130,12 @@ const routes = [
         name: 'Notification',
         component: () => import('@/views/System/NotificationList.vue'),
         meta: { key: 'notification-list', parentKey: 'system', title: '通知管理' }
+      },
+      {
+        path: 'system/sensitive-word',
+        name: 'SensitiveWordList',
+        component: () => import('@/views/System/SensitiveWordList.vue'),
+        meta: { key: 'sensitive-word-list', parentKey: 'dictionary', title: '评论敏感词管理' }
       },
       {
         path: 'system/monitor',

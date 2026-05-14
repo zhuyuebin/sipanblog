@@ -72,6 +72,35 @@
             </a-button>
           </template>
           <template v-else>
+            <!-- 消息通知按钮 -->
+            <div class="notification-wrapper">
+              <a-badge 
+                :count="unreadCount" 
+                :number-style="{
+                  backgroundColor: '#ff4757',
+                  boxShadow: '0 2px 8px rgba(255, 71, 87, 0.4)',
+                  fontSize: '12px',
+                  minWidth: '18px',
+                  height: '18px',
+                  lineHeight: '18px',
+                  padding: '0 5px',
+                  border: '2px solid white'
+                }"
+                :offset="[-5, 5]"
+              >
+                <a-button 
+                  type="text" 
+                  size="large" 
+                  @click="showNotificationModal = true"
+                  class="notification-btn"
+                >
+                  <template #icon>
+                    <bell-outlined style="font-size: 20px" />
+                  </template>
+                </a-button>
+              </a-badge>
+            </div>
+            
             <a-dropdown>
               <div class="avatar-wrapper">
                 <a-avatar :size="44" shape="square" class="user-avatar">
@@ -170,19 +199,8 @@
 
         <!-- 右侧边栏 -->
         <aside class="sidebar">
-          <!-- 通知铃铛 - 仅登录用户可见 -->
-          <div v-if="userStore.isLoggedIn()" class="notification-panel warm-shadow">
-            <div class="panel-header">
-              <h3>消息通知</h3>
-              <a-badge :count="unreadCount" :number-style="{ backgroundColor: '#ff6b6b' }">
-                <bell-outlined style="font-size: 20px" />
-              </a-badge>
-            </div>
-            <NotificationPanel />
-          </div>
-
           <!-- 未登录用户的提示 -->
-          <div v-else class="login-tip-panel warm-shadow">
+          <div v-if="!userStore.isLoggedIn()" class="login-tip-panel warm-shadow">
             <h3>欢迎访问思泮博客</h3>
             <p style="color: #666; margin: 12px 0;">登录后可享受更多功能</p>
             <div style="display: flex; gap: 8px; margin-top: 16px;">
@@ -202,6 +220,42 @@
               <a-tag color="geekblue" style="cursor: pointer">数据库</a-tag>
             </div>
           </div>
+
+          <!-- 文章推荐 -->
+          <div class="recommend-panel warm-shadow">
+            <h3>
+              <fire-outlined style="margin-right: 8px; color: #ff6b6b;" />
+              文章推荐
+            </h3>
+            <div class="recommend-list">
+              <div
+                v-for="post in recommendedPosts"
+                :key="post.postId"
+                class="recommend-item"
+                @click="viewPostDetail(post.postId)"
+              >
+                <div class="recommend-title">{{ post.title }}</div>
+                <div class="recommend-meta">
+                  <span class="recommend-author">{{ post.authorName }}</span>
+                  <span v-if="post.similarityScore > 0" class="recommend-score">
+                    匹配度 {{ (post.similarityScore * 100).toFixed(0) }}%
+                  </span>
+                </div>
+                <div v-if="post.reason" class="recommend-reason">
+                  <a-tag size="small" color="blue">{{ post.reason }}</a-tag>
+                </div>
+              </div>
+              
+              <!-- 加载状态 -->
+              <div v-if="recommendLoading" class="recommend-loading">
+                <a-spin size="small" />
+                <span style="margin-left: 8px; color: #999;">加载中...</span>
+              </div>
+              
+              <!-- 空状态 -->
+              <a-empty v-if="!recommendLoading && recommendedPosts.length === 0" description="暂无推荐" :image-style="{ height: '60px' }" />
+            </div>
+          </div>
         </aside>
       </div>
     </main>
@@ -215,6 +269,16 @@
     >
       <Profile />
     </a-modal>
+
+    <!-- 消息通知对话框 -->
+    <a-modal
+      v-model:open="showNotificationModal"
+      :width="700"
+      :footer="null"
+      title="消息通知"
+    >
+      <NotificationPanel @update-unread="fetchUnreadCount" />
+    </a-modal>
   </div>
 </template>
 
@@ -222,9 +286,9 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { EyeOutlined, MessageOutlined, BellOutlined, UserOutlined, HeartOutlined, SearchOutlined, DownOutlined } from '@ant-design/icons-vue'
+import { EyeOutlined, MessageOutlined, BellOutlined, UserOutlined, HeartOutlined, SearchOutlined, DownOutlined, FireOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/user'
-import { getBlogPosts, searchTags } from '@/api/blog'
+import { getBlogPosts, searchTags, getRecommendations } from '@/api/blog'
 import { getUnreadCount } from '@/api/notification'
 import NotificationPanel from '@/components/NotificationPanel.vue'
 import Profile from '@/views/Profile.vue'
@@ -235,6 +299,7 @@ const userStore = useUserStore()
 
 // 对话框控制
 const showProfileModal = ref(false)
+const showNotificationModal = ref(false)
 
 // 头像显示
 const userAvatar = computed(() => {
@@ -260,6 +325,10 @@ const searchTypes = [
 
 // 未读通知数量
 const unreadCount = ref(0)
+
+// 推荐文章数据
+const recommendedPosts = ref([])
+const recommendLoading = ref(false)
 
 // 获取文章列表
 const fetchPosts = async () => {
@@ -300,6 +369,26 @@ const fetchUnreadCount = async () => {
     // 如果获取失败 (比如 token 过期、403 等),设置为 0
     console.warn('获取未读通知失败:', error)
     unreadCount.value = 0
+  }
+}
+
+// 获取推荐文章
+const fetchRecommendations = async () => {
+  // 如果正在加载，直接返回
+  if (recommendLoading.value) return
+
+  recommendLoading.value = true
+  try {
+    const res = await getRecommendations(8) // 推荐8篇文章
+    if (res.code === 200) {
+      recommendedPosts.value = res.data || []
+      console.log('✅ 推荐文章加载成功:', recommendedPosts.value.length, '篇')
+    }
+  } catch (error) {
+    console.error(' 获取推荐文章失败:', error)
+    recommendedPosts.value = []
+  } finally {
+    recommendLoading.value = false
   }
 }
 
@@ -422,6 +511,8 @@ const isHotPost = (post) => {
 // 页面加载时获取数据
 onMounted(() => {
   fetchPosts()
+  // 获取推荐文章
+  fetchRecommendations()
   // 延迟加载通知，避免阻塞主要内容的显示
   setTimeout(() => {
     fetchUnreadCount()
@@ -877,6 +968,43 @@ onMounted(() => {
           background-clip: text;
         }
       }
+
+      .notification-wrapper {
+        position: relative;
+        display: inline-block;
+      }
+
+      .notification-btn {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 249, 250, 0.95) 100%);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        border: 2px solid transparent;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        color: #ff6b6b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 16px rgba(255, 107, 107, 0.2);
+          border-color: rgba(255, 107, 107, 0.15);
+          background: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(255, 250, 245, 0.98) 100%);
+          color: #ff5252;
+        }
+
+        :deep(.anticon) {
+          font-size: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+      }
     }
   }
 }
@@ -1139,7 +1267,8 @@ onMounted(() => {
 
   .notification-panel,
   .tags-panel,
-  .login-tip-panel {
+  .login-tip-panel,
+  .recommend-panel {
     background: white;
     border-radius: 20px;
     padding: 24px;
@@ -1151,6 +1280,19 @@ onMounted(() => {
     &:hover {
       transform: translateY(-4px);
       box-shadow: 0 12px 32px rgba(255, 107, 107, 0.15);
+    }
+
+    h3 {
+      font-size: 20px;
+      color: #333;
+      margin: 0 0 16px 0;
+      background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
     }
 
     .panel-header {
@@ -1169,17 +1311,6 @@ onMounted(() => {
         background-clip: text;
         font-weight: bold;
       }
-    }
-
-    h3 {
-      font-size: 20px;
-      color: #333;
-      margin-bottom: 20px;
-      background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      font-weight: bold;
     }
 
     .tag-cloud {
@@ -1205,6 +1336,93 @@ onMounted(() => {
           animation: tagBounce 0.6s ease-in-out;
         }
       }
+    }
+  }
+
+  // 推荐面板样式
+  .recommend-panel {
+    .recommend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 400px;
+      overflow-y: auto;
+
+      &::-webkit-scrollbar {
+        width: 4px;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background: rgba(255, 107, 107, 0.3);
+        border-radius: 2px;
+      }
+    }
+
+    .recommend-item {
+      padding: 12px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 249, 250, 0.95) 100%);
+      border: 1px solid rgba(255, 107, 107, 0.1);
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+      &:hover {
+        transform: translateX(4px);
+        background: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(255, 250, 245, 0.98) 100%);
+        border-color: rgba(255, 107, 107, 0.25);
+        box-shadow: 0 4px 12px rgba(255, 107, 107, 0.1);
+      }
+
+      .recommend-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 8px;
+        line-height: 1.5;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        transition: color 0.3s ease;
+      }
+
+      &:hover .recommend-title {
+        color: #ff6b6b;
+      }
+
+      .recommend-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+        font-size: 12px;
+
+        .recommend-author {
+          color: #666;
+        }
+
+        .recommend-score {
+          color: #ff6b6b;
+          font-weight: 600;
+          background: linear-gradient(135deg, rgba(255, 107, 107, 0.1) 0%, rgba(255, 142, 83, 0.1) 100%);
+          padding: 2px 8px;
+          border-radius: 10px;
+        }
+      }
+
+      .recommend-reason {
+        margin-top: 6px;
+      }
+    }
+
+    .recommend-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #999;
+      font-size: 13px;
     }
   }
 }

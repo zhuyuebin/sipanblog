@@ -54,6 +54,23 @@
           <a-menu-item key="file-list" @click="navigateTo('/media/file')">文件资源</a-menu-item>
         </a-sub-menu>
         
+        <a-sub-menu key="analysis">
+          <template #title>
+            <bar-chart-outlined />
+            <span>数据分析</span>
+          </template>
+          <a-menu-item key="comment-analysis" @click="navigateTo('/analysis/comment')">评论数据分析</a-menu-item>
+          <a-menu-item key="reader-interest-analysis" @click="navigateTo('/analysis/reader-interest')">读者兴趣迁移分析</a-menu-item>
+        </a-sub-menu>
+        
+        <a-sub-menu key="dictionary">
+          <template #title>
+            <database-outlined />
+            <span>数据字典管理</span>
+          </template>
+          <a-menu-item key="sensitive-word-list" @click="navigateTo('/system/sensitive-word')">评论敏感词管理</a-menu-item>
+        </a-sub-menu>
+        
         <a-sub-menu key="system">
           <template #title>
             <setting-outlined />
@@ -219,7 +236,9 @@ import {
   LogoutOutlined,
   RightOutlined,
   PictureOutlined,
-  DashboardOutlined
+  DashboardOutlined,
+  BarChartOutlined,
+  DatabaseOutlined
 } from '@ant-design/icons-vue'
 import { Empty } from 'ant-design-vue'
 import { getNotificationList, readAllNotifications } from '@/api/system'
