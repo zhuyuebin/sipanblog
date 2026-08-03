@@ -16,7 +16,6 @@
 - [快速开始](#-快速开始)
 - [部署指南](#-部署指南)
 - [API 文档](#-api-文档)
-- [数据库设计](#-数据库设计)
 - [项目文档](#-项目文档)
 
 ---
@@ -366,34 +365,6 @@ http://localhost:8080/swagger-ui.html
 
 ---
 
-## 🗄️ 数据库设计
-
-### 核心数据表
-
-| 表名 | 说明 |
-|------|------|
-| `usr_register` | 注册用户表 |
-| `usr_admin` | 管理员信息表 |
-| `usr_realname` | 实名认证申请表 |
-| `blog_post` | 博客文章表 |
-| `blog_comment` | 评论表 |
-| `blog_comment_report` | 评论举报表 |
-| `blog_like_record` | 点赞记录表 |
-| `blog_tag` | 标签表 |
-| `blog_post_tag_rel` | 文章-标签关联表 |
-| `blog_access_log` | 访问日志表 |
-| `sys_user_role_rel` | 用户-角色关联表 |
-| `sys_role` | 角色表 |
-| `sys_permission` | 权限表 |
-| `sys_role_permission_rel` | 角色-权限关联表 |
-| `sys_resource` | 系统资源表（文件元数据） |
-| `sys_auth_index` | 认证索引表（邮箱/手机号唯一校验） |
-| `sys_notification` | 系统通知表 |
-| `sys_oper_log` | 操作日志表 |
-| `sys_sensitive_word` | 敏感词表 |
-
----
-
 ## 📚 项目文档
 
 | 文档 | 说明 |
@@ -409,7 +380,7 @@ http://localhost:8080/swagger-ui.html
 
 ## 📄 开源协议
 
-本项目为本科毕业设计项目，仅供学习和参考使用。
+本项目基于 [MIT License](https://opensource.org/licenses/MIT) 开源。
 
 ## 🙏 致谢
 
