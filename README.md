@@ -380,7 +380,7 @@ http://localhost:8080/swagger-ui.html
 
 ## 📄 开源协议
 
-本项目基于 [MIT License](https://opensource.org/licenses/MIT) 开源。
+本项目基于 [MIT License](https://opensource.org/licenses/MIT) 开源，仅供学习交流使用，请勿用于商业用途。
 
 ## 🙏 致谢
 
