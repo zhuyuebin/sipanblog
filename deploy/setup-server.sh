@@ -263,14 +263,19 @@ fi
 # ---------------------------------------------------------------------------
 if [ "$SKIP_NGINX" -eq 0 ]; then
   info "安装 Nginx 站点配置"
-  [ -f "$REPO_DIR/nginx.conf.example" ] || die "找不到 $REPO_DIR/nginx.conf.example"
-  install -m 644 "$REPO_DIR/nginx.conf.example" /etc/nginx/sites-available/sipanblog
-  ln -sf /etc/nginx/sites-available/sipanblog /etc/nginx/sites-enabled/sipanblog
-  rm -f /etc/nginx/sites-enabled/default
-  nginx -t || die "nginx 配置校验失败，请检查 /etc/nginx/sites-available/sipanblog"
-  systemctl enable nginx >/dev/null 2>&1 || true
-  systemctl reload nginx 2>/dev/null || systemctl restart nginx
-  ok "Nginx 已配置并重载"
+  if grep -q 'ssl_certificate' /etc/nginx/sites-available/sipanblog 2>/dev/null; then
+    # 已经通过 deploy/setup-https.sh 启用了 HTTPS，别用 HTTP 配置把它覆盖掉
+    ok "检测到 Nginx 已启用 HTTPS 配置，跳过覆盖（如需重装 HTTP 配置请先删除该文件）"
+  else
+    [ -f "$REPO_DIR/nginx.conf.example" ] || die "找不到 $REPO_DIR/nginx.conf.example"
+    install -m 644 "$REPO_DIR/nginx.conf.example" /etc/nginx/sites-available/sipanblog
+    ln -sf /etc/nginx/sites-available/sipanblog /etc/nginx/sites-enabled/sipanblog
+    rm -f /etc/nginx/sites-enabled/default
+    nginx -t || die "nginx 配置校验失败，请检查 /etc/nginx/sites-available/sipanblog"
+    systemctl enable nginx >/dev/null 2>&1 || true
+    systemctl reload nginx 2>/dev/null || systemctl restart nginx
+    ok "Nginx 已配置并重载"
+  fi
 else
   warn "已按 --skip-nginx 跳过 Nginx 配置"
 fi
@@ -323,5 +328,10 @@ Nginx    : /etc/nginx/sites-available/sipanblog（80 端口，/blog/ /admin/ /ap
   1. 在 GitHub 仓库 → Actions 里手动运行一次 "CI/CD 流水线"（deploy=true）
   2. 成功后浏览器打开上面的地址验证
   3. 完整操作手册见 docs/CI_CD_LOCAL_VM.md
+--------------------------------------------------------------------------------
+可选：配置局域网域名 + HTTPS（dnsmasq + 本地自签证书）
+    sudo bash deploy/setup-https.sh --domain sipan.local
+  之后 Windows 浏览器可用 https://sipan.local/blog/ 访问，
+  详细步骤（含 Windows 证书信任/NRPT 配置）见 docs/LOCAL_DOMAIN_HTTPS.md
 ================================================================================
 EOF

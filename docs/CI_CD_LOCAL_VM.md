@@ -429,6 +429,22 @@ sudo ./svc.sh start
 | `deploy/init-database.sh` | 建库、建应用账号、导入 `init.sql` |
 | `deploy/remote-deploy.sh` | 部署 + 健康检查 + 失败自动回滚（CI 调用） |
 | `deploy/sipanblog.env.example` | 服务器本地机密配置模板 |
+| `deploy/setup-https.sh` | 局域网域名 + 自签 HTTPS 一键配置（dnsmasq + 证书 + Nginx） |
+| `deploy/nginx-https.conf.template` | HTTPS Nginx 配置模板 |
+| `docs/LOCAL_DOMAIN_HTTPS.md` | 域名 + HTTPS 配置手册（含 Windows 证书信任/NRPT） |
 | `sipanblog.service` | systemd 服务（固定 `app.jar`，环境变量走 env 文件） |
-| `nginx.conf.example` | Nginx 站点配置（/blog/、/admin/、/api/、/files/、/health） |
+| `nginx.conf.example` | Nginx HTTP 基础配置（/blog/、/admin/、/api/、/files/、/health） |
 | `src/.../Config/SecurityConfig.java` | 放行 `/health` 供部署健康检查 |
+
+## 附录 C：给站点配局域网域名和 HTTPS
+
+流水线跑通、网站能用 IP 访问之后，如果想让 Windows 浏览器通过
+`https://sipan.local/blog/` 访问（dnsmasq 解析 + 本地自签证书 + Nginx 443），
+见 [docs/LOCAL_DOMAIN_HTTPS.md](LOCAL_DOMAIN_HTTPS.md)。一句话版本：
+
+```bash
+# VM 上执行
+sudo bash deploy/setup-https.sh --domain sipan.local
+```
+
+然后按脚本输出在 Windows（管理员 PowerShell）导入 CA 证书、加一条 NRPT 解析规则即可。

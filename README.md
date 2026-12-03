@@ -380,6 +380,7 @@ http://localhost:8080/swagger-ui.html
 |------|------|
 | [PROJECT_ARCHITECTURE.md](PROJECT_ARCHITECTURE.md) | 项目架构详细设计文档 |
 | [docs/CI_CD_LOCAL_VM.md](docs/CI_CD_LOCAL_VM.md) | GitHub Actions + 本地 VMware Ubuntu 全流程 CI/CD 操作手册 |
+| [docs/LOCAL_DOMAIN_HTTPS.md](docs/LOCAL_DOMAIN_HTTPS.md) | 局域网域名（sipan.local）+ 自签 HTTPS 配置手册 |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | 云服务器手动部署指南 |
 | [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) | 部署检查清单 |
 | [postman-collection.json](postman-collection.json) | Postman 接口测试集合 |

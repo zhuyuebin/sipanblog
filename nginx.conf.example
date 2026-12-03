@@ -1,13 +1,18 @@
 # ============================================================================
-# 思泮博客系统 - Nginx 站点配置（生产 / 局域网 VM 通用）
+# 思泮博客系统 - Nginx 站点配置（HTTP 基础版，生产 / 局域网 VM 通用）
 # ----------------------------------------------------------------------------
-# 由 deploy/setup-server.sh 自动安装：
+# 这是「纯 HTTP」基础配置，由 deploy/setup-server.sh 自动安装：
 #   /etc/nginx/sites-available/sipanblog  →  软链到 sites-enabled/sipanblog
 # 手动安装：
 #   sudo cp nginx.conf.example /etc/nginx/sites-available/sipanblog
 #   sudo ln -sf /etc/nginx/sites-available/sipanblog /etc/nginx/sites-enabled/sipanblog
 #   sudo rm -f /etc/nginx/sites-enabled/default
 #   sudo nginx -t && sudo systemctl reload nginx
+#
+# ⭐ 想要「局域网域名 + HTTPS」（例如 https://sipan.local/blog/）：
+#   sudo bash deploy/setup-https.sh --domain sipan.local
+#   它会用 deploy/nginx-https.conf.template 生成带 443 的配置并覆盖本文件，
+#   详见 docs/LOCAL_DOMAIN_HTTPS.md
 #
 # 目录约定（与 deploy/remote-deploy.sh 一致）：
 #   /var/www/sipanblog/blog/    前台构建产物（base=/blog/）
