@@ -1,181 +1,125 @@
-# Nginx 配置文件 - 丝盘博客系统
-# 使用方法：
-# 1. 复制此文件到 /etc/nginx/conf.d/sipanblog.conf
-# 2. 修改 server_name 为你的域名或IP
-# 3. 测试配置: nginx -t
-# 4. 重载配置: systemctl reload nginx
+# ============================================================================
+# 思泮博客系统 - Nginx 站点配置（生产 / 局域网 VM 通用）
+# ----------------------------------------------------------------------------
+# 由 deploy/setup-server.sh 自动安装：
+#   /etc/nginx/sites-available/sipanblog  →  软链到 sites-enabled/sipanblog
+# 手动安装：
+#   sudo cp nginx.conf.example /etc/nginx/sites-available/sipanblog
+#   sudo ln -sf /etc/nginx/sites-available/sipanblog /etc/nginx/sites-enabled/sipanblog
+#   sudo rm -f /etc/nginx/sites-enabled/default
+#   sudo nginx -t && sudo systemctl reload nginx
+#
+# 目录约定（与 deploy/remote-deploy.sh 一致）：
+#   /var/www/sipanblog/blog/    前台构建产物（base=/blog/）
+#   /var/www/sipanblog/admin/   后台构建产物（base=/admin/）
+#   /opt/sipanblogapp/upload-files/  用户上传文件
+# 后端 Spring Boot 只监听 127.0.0.1:8080，由 Nginx 统一对外提供服务。
+# ============================================================================
 
-# HTTP 服务器配置
 server {
-    listen 80;
-    server_name your-domain.com;  # 修改为你的域名或服务器IP
-    
-    # 字符集
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+
     charset utf-8;
-    
-    # 访问日志和错误日志
-    access_log /var/log/nginx/sipanblog_access.log;
-    error_log /var/log/nginx/sipanblog_error.log;
-    
-    # 客户端最大请求体大小（与后端配置保持一致）
+    server_tokens off;
+
+    # 与后端 spring.servlet.multipart.max-request-size=10MB 保持一致
     client_max_body_size 10m;
-    
-    # ==================== 后端 API 代理 ====================
-    location /api/ {
-        proxy_pass http://127.0.0.1:8080/;
-        
-        # 代理头设置
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        
-        # 超时设置
-        proxy_connect_timeout 60s;
-        proxy_send_timeout 60s;
-        proxy_read_timeout 60s;
-        
-        # 缓冲设置
-        proxy_buffering on;
-        proxy_buffer_size 4k;
-        proxy_buffers 8 4k;
+
+    access_log /var/log/nginx/sipanblog_access.log;
+    error_log  /var/log/nginx/sipanblog_error.log;
+
+    # gzip 压缩
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css text/xml text/javascript
+               application/json application/javascript application/xml+rss
+               application/vnd.ms-fontobject font/ttf font/opentype image/svg+xml;
+
+    # 根路径跳转到前台
+    location = / {
+        return 302 /blog/;
     }
-    
-    # Swagger 文档代理
+
+    # ==================== 前台用户端（Vue3，base=/blog/） ====================
+    location /blog/ {
+        root /var/www/sipanblog;
+        index index.html;
+        # Vue Router history 模式：找不到文件时回落到 /blog/index.html
+        try_files $uri $uri/ /blog/index.html;
+
+        location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff2?|ttf|eot)$ {
+            expires 30d;
+            add_header Cache-Control "public, immutable";
+        }
+        location ~* \.html$ {
+            expires -1;
+            add_header Cache-Control "no-cache, no-store, must-revalidate";
+        }
+    }
+
+    # ==================== 后台管理端（Vue3，base=/admin/） ====================
+    location /admin/ {
+        root /var/www/sipanblog;
+        index index.html;
+        try_files $uri $uri/ /admin/index.html;
+
+        location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff2?|ttf|eot)$ {
+            expires 30d;
+            add_header Cache-Control "public, immutable";
+        }
+        location ~* \.html$ {
+            expires -1;
+            add_header Cache-Control "no-cache, no-store, must-revalidate";
+        }
+    }
+
+    # ==================== 后端 API 反向代理 ====================
+    # 注意：proxy_pass 末尾不能加 "/"，否则会把 /api/ 前缀剥掉，
+    #       而后端 Controller 的路径本身就带 /api 前缀。
+    location /api/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 60s;
+        proxy_send_timeout    60s;
+        proxy_read_timeout    60s;
+    }
+
+    # Swagger / OpenAPI 文档
     location /swagger-ui/ {
         proxy_pass http://127.0.0.1:8080/swagger-ui/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
     }
-    
     location /v3/api-docs {
         proxy_pass http://127.0.0.1:8080/v3/api-docs;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
     }
-    
-    # ==================== 静态文件服务 ====================
-    # 用户上传的文件（头像、文章图片等）
+
+    # ==================== 用户上传文件 ====================
     location /files/ {
         alias /opt/sipanblogapp/upload-files/;
-        
-        # 缓存策略
+        autoindex off;
         expires 30d;
         add_header Cache-Control "public, immutable";
         add_header Access-Control-Allow-Origin "*";
-        
-        # 安全设置
-        autoindex off;
-        
-        # 常见图片类型
-        location ~* \.(jpg|jpeg|png|gif|ico|svg|webp)$ {
-            expires 90d;
-            add_header Cache-Control "public, max-age=7776000";
-        }
     }
-    
-    # ==================== 前端静态资源 ====================
-    # 如果前端也部署在此服务器上
-    location / {
-        root /var/www/sipanblog-frontend;
-        index index.html;
-        
-        # Vue Router History 模式支持
-        try_files $uri $uri/ /index.html;
-        
-        # 缓存策略
-        location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
-            expires 30d;
-            add_header Cache-Control "public, immutable";
-        }
-        
-        # HTML 文件不缓存
-        location ~* \.html$ {
-            expires -1;
-            add_header Cache-Control "no-cache, no-store, must-revalidate";
-        }
-    }
-    
-    # ==================== 前端子目录部署 (/blog/) ====================
-    # 处理部署在 /blog/ 子目录下的前端应用
-    location /blog/ {
-        alias /var/www/sipanblog-frontend/;
-        index index.html;
-        
-        # Vue Router History 模式支持 - 关键配置
-        # 当找不到文件时,重定向到 /blog/index.html 而不是 /index.html
-        try_files $uri $uri/ /blog/index.html;
-        
-        # 缓存策略
-        location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
-            expires 30d;
-            add_header Cache-Control "public, immutable";
-        }
-        
-        # HTML 文件不缓存
-        location ~* \.html$ {
-            expires -1;
-            add_header Cache-Control "no-cache, no-store, must-revalidate";
-        }
-    }
-    
-    # ==================== 后台管理子目录部署 (/admin/) ====================
-    # 处理部署在 /admin/ 子目录下的后台管理系统
-    location /admin/ {
-        alias /var/www/sipanblog-admin/;
-        index index.html;
-        
-        # Vue Router History 模式支持 - 关键配置
-        # 当找不到文件时,重定向到 /admin/index.html 而不是 /index.html
-        try_files $uri $uri/ /admin/index.html;
-        
-        # 缓存策略
-        location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
-            expires 30d;
-            add_header Cache-Control "public, immutable";
-        }
-        
-        # HTML 文件不缓存
-        location ~* \.html$ {
-            expires -1;
-            add_header Cache-Control "no-cache, no-store, must-revalidate";
-        }
-    }
-    
-    # ==================== 健康检查端点 ====================
-    location /health {
-        proxy_pass http://127.0.0.1:8080/actuator/health;
+
+    # ==================== 健康检查（供 CI/CD 部署校验） ====================
+    location = /health {
+        proxy_pass http://127.0.0.1:8080/health;
         access_log off;
     }
+
+    # 禁止访问隐藏文件
+    location ~ /\. {
+        deny all;
+    }
 }
-
-# ==================== HTTPS 配置（可选）====================
-# 使用 Let's Encrypt 免费证书
-#server {
-#    listen 443 ssl http2;
-#    server_name your-domain.com;
-#    
-#    # SSL 证书路径
-#    ssl_certificate /etc/letsencrypt/live/your-domain.com/fullchain.pem;
-#    ssl_certificate_key /etc/letsencrypt/live/your-domain.com/privkey.pem;
-#    
-#    # SSL 优化配置
-#    ssl_protocols TLSv1.2 TLSv1.3;
-#    ssl_ciphers HIGH:!aNULL:!MD5;
-#    ssl_prefer_server_ciphers on;
-#    ssl_session_cache shared:SSL:10m;
-#    ssl_session_timeout 10m;
-#    
-#    # HSTS（强制HTTPS）
-#    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-#    
-#    # 其他配置与 HTTP 相同
-#    # ... (复制上面的 location 配置)
-#}
-
-# ==================== HTTP 重定向到 HTTPS（可选）====================
-#server {
-#    listen 80;
-#    server_name your-domain.com;
-#    return 301 https://$server_name$request_uri;
-#}

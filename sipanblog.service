@@ -1,17 +1,25 @@
 [Unit]
+# ============================================================================
+# 思泮博客系统 systemd 服务（CI/CD 部署形态）
+# ----------------------------------------------------------------------------
+# 由 deploy/setup-server.sh 自动安装到 /etc/systemd/system/sipanblog.service
+# 应用固定以 /opt/sipanblogapp/app.jar 运行，版本由 CI 流水线替换，无需改本文件
+# 敏感配置全部放在 /etc/sipanblog/sipanblog.env（不进 Git、不进 GitHub）
+# ============================================================================
 Description=Sipan Blog System - 思泮博客系统
-After=syslog.target network.target mysql.service
-Wants=mysql.service
+Documentation=https://github.com/zhuyuebin/sipanblog
+After=network-online.target mysql.service redis-server.service
+Wants=network-online.target
 
 [Service]
 Type=simple
-User=root
-Group=root
+# 专用低权限运行用户，由 setup-server.sh 创建
+User=sipan
+Group=sipan
 
-# 工作目录
 WorkingDirectory=/opt/sipanblogapp
+EnvironmentFile=/etc/sipanblog/sipanblog.env
 
-# Java 执行命令
 ExecStart=/usr/bin/java \
     -Xms256m \
     -Xmx512m \
@@ -19,25 +27,22 @@ ExecStart=/usr/bin/java \
     -XX:MaxGCPauseMillis=200 \
     -Dspring.profiles.active=prod \
     -Djava.security.egd=file:/dev/./urandom \
-    -jar /opt/sipanblogapp/sipanBlogSystem-1.2.0.jar
+    -jar /opt/sipanblogapp/app.jar \
+    --file.upload.location=/opt/sipanblogapp/upload-files
 
-# 重启策略
+# JVM 被 systemd 正常停止（SIGTERM）时视为成功
 SuccessExitStatus=143
-TimeoutStopSec=10
+TimeoutStopSec=20
 Restart=on-failure
 RestartSec=5
 
-# 日志输出
+# 日志（setup-server.sh 会创建 logs 目录）
 StandardOutput=append:/opt/sipanblogapp/logs/application.log
 StandardError=append:/opt/sipanblogapp/logs/error.log
 
-# 安全增强
+# 安全加固
 NoNewPrivileges=true
 PrivateTmp=true
-
-# 环境变量（可选）
-# Environment="DB_PASSWORD=your-password"
-# Environment="JWT_SECRET=your-secret"
 
 [Install]
 WantedBy=multi-user.target

@@ -111,7 +111,8 @@ public class SecurityConfig {
                     "/swagger-ui/**",
                     "/v3/api-docs/**",
                     "/webjars/**",
-                    "/files/**"  // 【关键修复】放行文件访问路径，允许匿名访问上传的文件
+                    "/files/**",  // 【关键修复】放行文件访问路径，允许匿名访问上传的文件
+                    "/health"  // CI/CD 部署健康检查端点（HomeController）
                 ).permitAll()
                 
                 // 其他所有请求需要认证
