@@ -22,9 +22,10 @@ WHERE NOT EXISTS (
 );
 
 -- 为 ADMIN 角色分配点赞管理权限（如果未分配）
+-- 注意：id 列是 CHAR(36)，'3' + 34 位补零序号 + '1' = 36 位（原 35 位会超长报 1406）
 INSERT INTO `sys_role_permission_rel` (`id`, `role_id`, `permission_id`)
 SELECT 
-    CONCAT('3', LPAD(ROW_NUMBER() OVER (ORDER BY p.id), 35, '0'), '1') as id,
+    CONCAT('3', LPAD(ROW_NUMBER() OVER (ORDER BY p.id), 34, '0'), '1') as id,
     '10000000000000000000000000000001' as role_id,
     p.id as permission_id
 FROM `sys_permission` p
