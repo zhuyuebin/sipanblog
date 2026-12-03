@@ -1,5 +1,9 @@
 # 思泮博客系统 - 云服务器部署指南
 
+> 📌 提示：如果使用 GitHub Actions 自动部署（推荐方式），请先阅读
+> [docs/CI_CD_LOCAL_VM.md](docs/CI_CD_LOCAL_VM.md)（含本地 VMware Ubuntu 全流程 CI/CD）。
+> 本文档介绍的是传统手动部署方式。
+
 ## 📋 部署前准备
 
 ### 1. 云服务器环境要求

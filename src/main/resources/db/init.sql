@@ -434,9 +434,11 @@ INSERT INTO `sys_permission` (`id`, `permission_code`, `permission_name`, `type`
 ('20000000000000000000000000000013', 'blog:post:delete', '删除文章', 2, '20000000000000000000000000000006', NULL, NULL, NULL, 2, 1);
 
 -- 3. 为 ADMIN 角色分配所有权限
+-- 注意：id 列是 CHAR(36)，所以生成串总长必须 <=36：
+--   '3' + 34 位补零序号 + '1' = 36 位（之前误写成 35 位补零会超长，MySQL 8 严格模式报 1406）
 INSERT INTO `sys_role_permission_rel` (`id`, `role_id`, `permission_id`) 
 SELECT 
-    CONCAT('3', LPAD(ROW_NUMBER() OVER (ORDER BY id), 35, '0'), '1') as id,
+    CONCAT('3', LPAD(ROW_NUMBER() OVER (ORDER BY id), 34, '0'), '1') as id,
     '10000000000000000000000000000001' as role_id,
     id as permission_id
 FROM `sys_permission`;

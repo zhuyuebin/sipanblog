@@ -288,52 +288,61 @@ npm run dev
 
 ## 📦 部署指南
 
-### 生产环境部署
+项目支持两种部署方式，任选其一：
 
-项目提供完整的一键部署方案：
+### 方式一：GitHub Actions 全流程 CI/CD（推荐）
+
+代码推送到 GitHub 后自动完成「后端 / 双前端构建 → 单元测试 → 部署到服务器 → 健康检查 → 失败自动回滚」。
+适用于本地 VMware 模拟的局域网 Ubuntu 服务器（NAT 网络）；将来部署到公网服务器时，
+只需把部署 Job 改成 SSH 方式，构建 Job 完全不用动。
+
+- 流水线定义：[.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)（5 个 Job）
+- 服务器一键初始化（在 Ubuntu 服务器上、仓库根目录执行）：
+
+  ```bash
+  sudo bash deploy/setup-server.sh --db-user sipan --db-password 'YourDbPass123' --init-db
+  ```
+
+- 部署落点：`/opt/sipanblogapp/app.jar`（systemd: `sipanblog.service`）
+  + `/var/www/sipanblog/{blog,admin}`（Nginx）
+- 完整操作手册：[docs/CI_CD_LOCAL_VM.md](docs/CI_CD_LOCAL_VM.md)
+
+> **为什么部署要用 self-hosted runner？** GitHub 托管 runner 在公网机房，
+> 无法访问你 VMware 里的私网 IP。把 runner 装在 Ubuntu 里，由它主动向 GitHub
+> 建立出站连接，就**不需要公网 IP、端口映射或内网穿透**，详见操作手册第 0 节。
+
+### 方式二：手动打包部署（传统方式）
 
 ```bash
-# 1. 修改 deploy.sh 中的服务器配置
-# 2. 运行部署脚本
-chmod +x deploy.sh
-./deploy.sh
+# 1. 打包后端
+mvn clean package -DskipTests
+# 2. 构建两个前端
+cd sipan-blog-frontend && npm ci && npm run build && cd ..
+cd sipan-blog-admin    && npm ci && npm run build && cd ..
+# 3. 手动上传产物并重启服务（细节见 DEPLOYMENT.md、DEPLOYMENT_CHECKLIST.md）
 ```
-
-部署脚本会自动完成：
-- Maven 打包
-- 前端构建
-- 上传到服务器
-- 服务重启
 
 ### Nginx 反向代理
 
+生产配置模板见 [nginx.conf.example](nginx.conf.example)（由 `deploy/setup-server.sh` 自动安装），关键规则：
+
 ```nginx
-# 前台静态资源
-location /blog/ {
-    alias /opt/sipanblogapp/sipan-blog-frontend/;
-    try_files $uri $uri/ /blog/index.html;
-}
+# 前台（base=/blog/）与后台（base=/admin/）静态资源
+location /blog/  { root /var/www/sipanblog; try_files $uri $uri/ /blog/index.html; }
+location /admin/ { root /var/www/sipanblog; try_files $uri $uri/ /admin/index.html; }
 
-# 后台静态资源
-location /admin/ {
-    alias /opt/sipanblogapp/sipan-blog-admin/;
-    try_files $uri $uri/ /admin/index.html;
-}
-
-# API 接口代理
+# API 反向代理（注意 proxy_pass 末尾不要带 /，否则会丢掉 /api 前缀）
 location /api/ {
     proxy_pass http://127.0.0.1:8080;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
 }
 
-# 上传文件访问
-location /files/ {
-    alias /opt/sipanblogapp/upload-files/;
-}
+# 用户上传文件
+location /files/ { alias /opt/sipanblogapp/upload-files/; }
 ```
 
-详细部署文档请参阅 [DEPLOYMENT.md](DEPLOYMENT.md)。
+详细手动部署文档请参阅 [DEPLOYMENT.md](DEPLOYMENT.md)。
 
 ---
 
@@ -370,10 +379,12 @@ http://localhost:8080/swagger-ui.html
 | 文档 | 说明 |
 |------|------|
 | [PROJECT_ARCHITECTURE.md](PROJECT_ARCHITECTURE.md) | 项目架构详细设计文档 |
-| [DEPLOYMENT.md](DEPLOYMENT.md) | 云服务器部署指南 |
+| [docs/CI_CD_LOCAL_VM.md](docs/CI_CD_LOCAL_VM.md) | GitHub Actions + 本地 VMware Ubuntu 全流程 CI/CD 操作手册 |
+| [docs/LOCAL_DOMAIN_HTTPS.md](docs/LOCAL_DOMAIN_HTTPS.md) | 局域网域名（sipan.local）+ 自签 HTTPS 配置手册 |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | 云服务器手动部署指南 |
 | [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) | 部署检查清单 |
 | [postman-collection.json](postman-collection.json) | Postman 接口测试集合 |
-| [nginx.conf.example](nginx.conf.example) | Nginx 配置示例 |
+| [nginx.conf.example](nginx.conf.example) | Nginx 生产配置模板（/blog/ /admin/ /api/ /files/ /health） |
 | [风险评分优化总结.md](风险评分优化总结.md) | 风险评分算法优化总结 |
 
 ---

@@ -1,0 +1,157 @@
+# ============================================================================
+# 思泮博客系统 - Nginx HTTPS 站点配置模板
+# ----------------------------------------------------------------------------
+# 由 deploy/setup-https.sh 渲染后安装到：
+#   /etc/nginx/sites-available/sipanblog
+# 占位符：
+#   @DOMAIN@  局域网域名（默认 sipan.local）
+#   @IP@      服务器局域网 IP（如 192.168.86.129）
+# 证书目录：/etc/nginx/ssl/sipan-local/{sipan-CA.crt, server.crt, server.key}
+# ============================================================================
+
+# ==================== HTTP：只放行 CA 下载，其余跳 HTTPS ====================
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name @DOMAIN@ @IP@;
+
+    charset utf-8;
+    server_tokens off;
+
+    # Windows 首次信任 CA 的引导入口：浏览器打开 http://@DOMAIN@/sipan-ca.crt 即可下载
+    location = /sipan-ca.crt {
+        alias /etc/nginx/ssl/sipan-local/sipan-CA.crt;
+        default_type application/x-x509-ca-cert;
+        add_header Cache-Control "no-store";
+        access_log off;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# ==================== HTTPS 主站 ====================
+server {
+    listen 443 ssl http2 default_server;
+    listen [::]:443 ssl http2 default_server;
+    server_name @DOMAIN@ @IP@;
+
+    charset utf-8;
+    server_tokens off;
+
+    # ---------- 证书 ----------
+    ssl_certificate     /etc/nginx/ssl/sipan-local/server.crt;
+    ssl_certificate_key /etc/nginx/ssl/sipan-local/server.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 10m;
+    # 本地开发不建议开 HSTS：万一证书出问题，浏览器会强制 https 不好回退
+    # add_header Strict-Transport-Security "max-age=86400" always;
+
+    # 与后端 spring.servlet.multipart.max-request-size=10MB 保持一致
+    client_max_body_size 10m;
+
+    access_log /var/log/nginx/sipanblog_access.log;
+    error_log  /var/log/nginx/sipanblog_error.log;
+
+    # ---------- gzip ----------
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css text/xml text/javascript
+               application/json application/javascript application/xml+rss
+               application/vnd.ms-fontobject font/ttf font/opentype image/svg+xml;
+
+    # 根路径跳前台
+    location = / {
+        return 302 /blog/;
+    }
+
+    # ---------- 前台用户端（Vue3，base=/blog/） ----------
+    location /blog/ {
+        root /var/www/sipanblog;
+        index index.html;
+        try_files $uri $uri/ /blog/index.html;
+
+        location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff2?|ttf|eot)$ {
+            expires 30d;
+            add_header Cache-Control "public, immutable";
+        }
+        location ~* \.html$ {
+            expires -1;
+            add_header Cache-Control "no-cache, no-store, must-revalidate";
+        }
+    }
+
+    # ---------- 后台管理端（Vue3，base=/admin/） ----------
+    location /admin/ {
+        root /var/www/sipanblog;
+        index index.html;
+        try_files $uri $uri/ /admin/index.html;
+
+        location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff2?|ttf|eot)$ {
+            expires 30d;
+            add_header Cache-Control "public, immutable";
+        }
+        location ~* \.html$ {
+            expires -1;
+            add_header Cache-Control "no-cache, no-store, must-revalidate";
+        }
+    }
+
+    # ---------- 后端 API 反向代理（proxy_pass 末尾不能带 /） ----------
+    location /api/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 60s;
+        proxy_send_timeout    60s;
+        proxy_read_timeout    60s;
+    }
+
+    # ---------- Swagger / OpenAPI ----------
+    location /swagger-ui/ {
+        proxy_pass http://127.0.0.1:8080/swagger-ui/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+    location /v3/api-docs {
+        proxy_pass http://127.0.0.1:8080/v3/api-docs;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # ---------- 用户上传文件 ----------
+    location /files/ {
+        alias /opt/sipanblogapp/upload-files/;
+        autoindex off;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        add_header Access-Control-Allow-Origin "*";
+    }
+
+    # ---------- 健康检查（CI/CD 部署校验 / 运维） ----------
+    location = /health {
+        proxy_pass http://127.0.0.1:8080/health;
+        access_log off;
+    }
+
+    # ---------- CA 证书下载（HTTPS 下也提供一份） ----------
+    location = /sipan-ca.crt {
+        alias /etc/nginx/ssl/sipan-local/sipan-CA.crt;
+        default_type application/x-x509-ca-cert;
+        add_header Cache-Control "no-store";
+        access_log off;
+    }
+
+    # 禁止访问隐藏文件
+    location ~ /\. {
+        deny all;
+    }
+}
