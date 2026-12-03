@@ -48,6 +48,10 @@ server {
         return 302 /blog/;
     }
 
+    # 不带结尾斜杠时自动补斜杠（避免 /blog、/admin 直接 404）
+    location = /blog  { return 301 /blog/; }
+    location = /admin { return 301 /admin/; }
+
     # ==================== 前台用户端（Vue3，base=/blog/） ====================
     location /blog/ {
         root /var/www/sipanblog;
